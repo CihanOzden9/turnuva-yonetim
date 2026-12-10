@@ -1,0 +1,23 @@
+# Derleme çıktıları
+bin/
+obj/
+
+# Uygulamanın çalışırken yazdığı veri dosyaları
+veri/
+
+# Test sonuçları
+TestResults/
+
+# IDE dosyaları
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
+
+# Kişisel not dosyası (repoya girmez)
+turnuva-yonetim-yapilacaklar.md
