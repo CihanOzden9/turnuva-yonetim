@@ -31,8 +31,7 @@ builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 builder.Services.Configure<DepoAyarlari>(builder.Configuration.GetSection("Depo"));
 builder.Services.AddSingleton(typeof(IDepo<>), typeof(JsonDepo<>));
 
-// TODO: Kendi servislerinizi burada kaydedin. Örnek:
-// builder.Services.AddSingleton<RezervasyonServisi>();
+builder.Services.AddSingleton<TakimServisi>();
 
 builder.Services.AddSingleton<Menu>();
 
