@@ -70,14 +70,50 @@ public class FiksturServisiTestleri
     }
 
     [Fact]
-    public async Task Bir_takim_ayni_haftada_birden_fazla_mac_oynamaz()
+    public async Task Fikstur_tam_sekiz_hafta_surer()
     {
         await TakimlariDoldur(36);
 
         var maclar = Maclar(await ServisKur().OlusturAsync());
 
-        var haftaTakim = maclar.SelectMany(m => new[] { (m.Hafta, m.Ev), (m.Hafta, m.Deplasman) });
-        Assert.Equal(haftaTakim.Count(), haftaTakim.Distinct().Count());
+        Assert.Equal(Enumerable.Range(1, 8), maclar.Select(m => m.Hafta).Distinct().Order());
+        Assert.All(maclar.GroupBy(m => m.Hafta), g => Assert.Equal(18, g.Count()));
+    }
+
+    [Fact]
+    public async Task Her_takim_her_hafta_tam_bir_mac_oynar()
+    {
+        await TakimlariDoldur(36);
+
+        var maclar = Maclar(await ServisKur().OlusturAsync());
+
+        foreach (var hafta in maclar.GroupBy(m => m.Hafta))
+        {
+            var oynayanlar = hafta.SelectMany(m => new[] { m.Ev, m.Deplasman }).ToList();
+            Assert.Equal(36, oynayanlar.Distinct().Count());
+            Assert.Equal(36, oynayanlar.Count);
+        }
+    }
+
+    [Fact]
+    public async Task Maclar_hafta_sirasiyla_numaralanir()
+    {
+        await TakimlariDoldur(36);
+
+        var maclar = Maclar(await ServisKur().OlusturAsync());
+
+        Assert.Equal(Enumerable.Range(1, 144), maclar.Select(m => m.Id));
+        Assert.Equal(maclar.Select(m => m.Hafta).Order(), maclar.Select(m => m.Hafta));
+    }
+
+    [Fact]
+    public async Task Takim_sayisi_tekse_Hatali_doner()
+    {
+        await TakimlariDoldur(7);
+
+        var sonuc = await ServisKur(takimSayisi: 7, macSayisi: 4).OlusturAsync();
+
+        Assert.IsType<Hatali<IReadOnlyList<Mac>>>(sonuc);
     }
 
     [Fact]

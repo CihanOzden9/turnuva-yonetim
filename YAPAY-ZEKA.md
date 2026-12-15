@@ -17,6 +17,7 @@ bir satır ekleyin. Commit'lerinizle aynı gün yazın; sonradan hatırlamak zor
 | ----- | ---- | ---------- | -------- | ----------------------------------------------- | ---------------- |
 | 10.12 | Claude Code | Ara teslim için `Takim` kaydı, `TakimServisi` (ekleme kuralları), testler için `BellekDepo` ve 5 alan testi | `TakimServisi.EkleAsync` (boş ad / aynı ad / güç 1–100 dışı → `Hatali`, null → `ArgumentNullException`), `BellekDepo<T>`, `TakimServisiTestleri` | Kabul ettim | `dotnet build` uyarısız, `dotnet test` yeşil, GitHub Actions |
 | 15.12 | Claude Code | Haftanın işleri: `Mac`, `TurnuvaAyarlari`, `FiksturServisi`, `MacServisi` + `MacOynandi` olayı, `ISkorUretici`, menü 1–5 ve testleri | Halka düzeninde fikstür eşleştirme, olaylı maç servisi, güce göre Poisson skor üreticisi, 32 yeni test | Kabul ettim | `dotnet build` uyarısız, `dotnet test` 44/44, küçük ayarlarla (4 takım, 2 maç) menüyü elle çalıştırdım |
+| 15.12 | Claude Code | Fikstür gerçek formata uysun: 8 hafta, her takım her hafta bir maç | Çember (round-robin) turlarından ilk 8 turu alıp ev/deplasmanı kapalı yürüyüşlerle dengeleyen eşleştirme | Düzelttim: ilk sürüm halka düzeniydi ve hafta sayısı 8'i aşabiliyordu; haftalık tek maç kuralı ve tam 8 hafta testlerini ekleyip algoritmayı değiştirdim | `dotnet test` 47/47 (hafta sayısı, haftalık tek maç, 4 ev / 4 deplasman, tekrarsız eşleşme) |
 
 ## Değişiklik isteği
 
