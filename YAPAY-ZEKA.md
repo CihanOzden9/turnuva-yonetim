@@ -16,6 +16,7 @@ bir satır ekleyin. Commit'lerinizle aynı gün yazın; sonradan hatırlamak zor
 | Tarih | Araç | Ne istedim | Ne aldım | Ne yaptım: kabul / düzelttim / reddettim, neden | Nasıl doğruladım |
 | ----- | ---- | ---------- | -------- | ----------------------------------------------- | ---------------- |
 | 10.12 | Claude Code | Ara teslim için `Takim` kaydı, `TakimServisi` (ekleme kuralları), testler için `BellekDepo` ve 5 alan testi | `TakimServisi.EkleAsync` (boş ad / aynı ad / güç 1–100 dışı → `Hatali`, null → `ArgumentNullException`), `BellekDepo<T>`, `TakimServisiTestleri` | Kabul ettim | `dotnet build` uyarısız, `dotnet test` yeşil, GitHub Actions |
+| 15.12 | Claude Code | Haftanın işleri: `Mac`, `TurnuvaAyarlari`, `FiksturServisi`, `MacServisi` + `MacOynandi` olayı, `ISkorUretici`, menü 1–5 ve testleri | Halka düzeninde fikstür eşleştirme, olaylı maç servisi, güce göre Poisson skor üreticisi, 32 yeni test | Kabul ettim | `dotnet build` uyarısız, `dotnet test` 44/44, küçük ayarlarla (4 takım, 2 maç) menüyü elle çalıştırdım |
 
 ## Değişiklik isteği
 

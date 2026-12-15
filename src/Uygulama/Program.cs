@@ -31,7 +31,12 @@ builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 builder.Services.Configure<DepoAyarlari>(builder.Configuration.GetSection("Depo"));
 builder.Services.AddSingleton(typeof(IDepo<>), typeof(JsonDepo<>));
 
+builder.Services.Configure<TurnuvaAyarlari>(builder.Configuration.GetSection("Turnuva"));
+builder.Services.AddSingleton(Random.Shared);
+builder.Services.AddSingleton<ISkorUretici, GucTabanliSkorUretici>();
 builder.Services.AddSingleton<TakimServisi>();
+builder.Services.AddSingleton<FiksturServisi>();
+builder.Services.AddSingleton<MacServisi>();
 
 builder.Services.AddSingleton<Menu>();
 
