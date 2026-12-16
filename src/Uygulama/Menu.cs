@@ -12,13 +12,16 @@ public sealed class Menu
     private readonly TakimServisi _takimlar;
     private readonly FiksturServisi _fikstur;
     private readonly MacServisi _maclar;
+    private readonly PuanDurumuServisi _puanDurumu;
     private readonly ILogger<Menu> _gunluk;
 
-    public Menu(TakimServisi takimlar, FiksturServisi fikstur, MacServisi maclar, ILogger<Menu> gunluk)
+    public Menu(TakimServisi takimlar, FiksturServisi fikstur, MacServisi maclar,
+                PuanDurumuServisi puanDurumu, ILogger<Menu> gunluk)
     {
         _takimlar = takimlar;
         _fikstur = fikstur;
         _maclar = maclar;
+        _puanDurumu = puanDurumu;
         _gunluk = gunluk;
 
         // Olayın gerçek abonesi: oynanan her maç ekrana yazılır
@@ -37,6 +40,7 @@ public sealed class Menu
             Console.WriteLine("3) Fikstür oluştur");
             Console.WriteLine("4) Maç sonucu gir");
             Console.WriteLine("5) Haftayı simüle et");
+            Console.WriteLine("6) Puan tablosu");
             Console.WriteLine("0) Çıkış");
             Console.Write("Seçiminiz: ");
 
@@ -53,6 +57,7 @@ public sealed class Menu
                     case "3": await FiksturOlusturAsync(iptal); break;
                     case "4": await SonucGirAsync(iptal); break;
                     case "5": await HaftaSimuleEtAsync(iptal); break;
+                    case "6": await PuanTablosuYazAsync(iptal); break;
                     default: Console.WriteLine("Geçersiz seçim."); break;
                 }
             }
@@ -128,6 +133,30 @@ public sealed class Menu
             return;
 
         Yaz(await _maclar.HaftayiSimuleEtAsync(hafta, iptal), m => $"{hafta}. hafta: {m.Count} maç oynandı.");
+    }
+
+    private async Task PuanTablosuYazAsync(CancellationToken iptal)
+    {
+        var tablo = await _puanDurumu.HesaplaAsync(iptal);
+        if (tablo.Count == 0)
+        {
+            Console.WriteLine("Henüz takım yok.");
+            return;
+        }
+
+        Console.WriteLine($"{"#",3} {"Takım",-20} {"O",2} {"G",2} {"B",2} {"M",2} {"AG",3} {"YG",3} {"Av",3} {"P",3}  Durum");
+        for (int i = 0; i < tablo.Count; i++)
+        {
+            var s = tablo[i];
+            string durum = _puanDurumu.DurumBelirle(i + 1) switch
+            {
+                TurDurumu.Son16 => "Son 16",
+                TurDurumu.PlayOff => "Play-off",
+                TurDurumu.Elendi => "Elendi",
+                _ => throw new InvalidOperationException("Bilinmeyen durum."),
+            };
+            Console.WriteLine($"{i + 1,3} {s.Takim.Ad,-20} {s.O,2} {s.G,2} {s.B,2} {s.M,2} {s.AG,3} {s.YG,3} {s.Averaj,3} {s.Puan,3}  {durum}");
+        }
     }
 
     private static void Yaz<T>(Sonuc<T> sonuc, Func<T, string> basariMesaji)

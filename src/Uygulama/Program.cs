@@ -37,6 +37,7 @@ builder.Services.AddSingleton<ISkorUretici, GucTabanliSkorUretici>();
 builder.Services.AddSingleton<TakimServisi>();
 builder.Services.AddSingleton<FiksturServisi>();
 builder.Services.AddSingleton<MacServisi>();
+builder.Services.AddSingleton<PuanDurumuServisi>();
 
 builder.Services.AddSingleton<Menu>();
 
