@@ -5,8 +5,9 @@ obj/
 # Uygulamanın çalışırken yazdığı veri dosyaları
 veri/
 
-# Test sonuçları
+# Test ve başarım ölçümü sonuçları
 TestResults/
+BenchmarkDotNet.Artifacts/
 
 # IDE dosyaları
 .vs/

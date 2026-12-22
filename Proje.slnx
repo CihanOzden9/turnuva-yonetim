@@ -4,6 +4,9 @@
     <Project Path="src/Cekirdek/Cekirdek.csproj" />
     <Project Path="src/Uygulama/Uygulama.csproj" />
   </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/Benchmarks/Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Testler/Testler.csproj" />
   </Folder>

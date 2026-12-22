@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Başarım ölçümleri (14. hafta). Uygulamanın parçası değildir; elle çalıştırılır:
+       dotnet run -c Release (bu klasörde). Çözüme eklidir, böylece CI'da en azından
+       derlendiği görülür. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Cekirdek\Cekirdek.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+
+</Project>
