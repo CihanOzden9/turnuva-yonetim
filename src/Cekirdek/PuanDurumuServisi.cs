@@ -10,16 +10,59 @@ public sealed class PuanDurumuServisi(
     MacServisi macServisi,
     IOptions<TurnuvaAyarlari> ayarlar)
 {
+    // Bir takımın o ana kadarki toplamları. Sınıf (referans) olduğu için sözlükten
+    // alınıp doğrudan güncellenir.
+    private sealed class Toplam
+    {
+        public int Oynanan, Galibiyet, Beraberlik, Maglubiyet, Atilan, Yenilen, Puan;
+
+        public void Ekle(int atilan, int yenilen, int puan)
+        {
+            Oynanan++;
+            Atilan += atilan;
+            Yenilen += yenilen;
+            Puan += puan;
+
+            if (atilan > yenilen)
+                Galibiyet++;
+            else if (atilan == yenilen)
+                Beraberlik++;
+            else
+                Maglubiyet++;
+        }
+    }
+
     public async Task<IReadOnlyList<PuanSatiri>> HesaplaAsync(CancellationToken iptal = default)
     {
         var takimOkuma = takimDeposu.OkuAsync(iptal);
         var macOkuma = macDeposu.OkuAsync(iptal);
         await Task.WhenAll(takimOkuma, macOkuma);
         var takimlar = await takimOkuma;
-        var oynananlar = (await macOkuma).Where(m => m.Oynandi).ToList();
+        var maclar = await macOkuma;
+
+        // Tek geçiş (takım + maç): her oynanmış maç iki takımın toplamına bir kez eklenir.
+        // Eskiden her takım için bütün maçlar taranıyordu (takım x maç).
+        var toplamlar = new Dictionary<string, Toplam>(takimlar.Count, StringComparer.Ordinal);
+        foreach (var takim in takimlar)
+            toplamlar.TryAdd(takim.Ad, new Toplam());
+
+        foreach (var mac in maclar)
+        {
+            if (!mac.Oynandi)
+                continue;
+
+            var (evPuani, depPuani) = macServisi.PuanlariHesapla(mac);
+            int evGol = mac.EvGol!.Value;
+            int depGol = mac.DepGol!.Value;
+
+            if (toplamlar.TryGetValue(mac.Ev, out var ev))
+                ev.Ekle(evGol, depGol, evPuani);
+            if (toplamlar.TryGetValue(mac.Deplasman, out var dep))
+                dep.Ekle(depGol, evGol, depPuani);
+        }
 
         return [.. takimlar
-            .Select(t => SatirHesapla(t, oynananlar))
+            .Select(t => SatirOlustur(t, toplamlar[t.Ad]))
             .OrderByDescending(s => s.Puan)
             .ThenByDescending(s => s.Averaj)
             .ThenByDescending(s => s.AG)
@@ -40,28 +83,6 @@ public sealed class PuanDurumuServisi(
         };
     }
 
-    private PuanSatiri SatirHesapla(Takim takim, IReadOnlyList<Mac> oynananlar)
-    {
-        // Her maçı bu takımın gözünden (attığı, yediği, aldığı puan) çevir
-        var sonuclar = oynananlar
-            .Where(m => m.Ev == takim.Ad || m.Deplasman == takim.Ad)
-            .Select(m =>
-            {
-                var (evPuani, depPuani) = macServisi.PuanlariHesapla(m);
-                return m.Ev == takim.Ad
-                    ? (Atilan: m.EvGol!.Value, Yenilen: m.DepGol!.Value, Puan: evPuani)
-                    : (Atilan: m.DepGol!.Value, Yenilen: m.EvGol!.Value, Puan: depPuani);
-            })
-            .ToList();
-
-        return new PuanSatiri(
-            takim,
-            O: sonuclar.Count,
-            G: sonuclar.Count(s => s.Atilan > s.Yenilen),
-            B: sonuclar.Count(s => s.Atilan == s.Yenilen),
-            M: sonuclar.Count(s => s.Atilan < s.Yenilen),
-            AG: sonuclar.Sum(s => s.Atilan),
-            YG: sonuclar.Sum(s => s.Yenilen),
-            Puan: sonuclar.Sum(s => s.Puan));
-    }
+    private static PuanSatiri SatirOlustur(Takim takim, Toplam t)
+        => new(takim, t.Oynanan, t.Galibiyet, t.Beraberlik, t.Maglubiyet, t.Atilan, t.Yenilen, t.Puan);
 }

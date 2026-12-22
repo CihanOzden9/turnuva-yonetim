@@ -21,6 +21,7 @@ bir satır ekleyin. Commit'lerinizle aynı gün yazın; sonradan hatırlamak zor
 | 16.12 | Claude Code | Bir özellik daha: puan tablosu | `PuanDurumuServisi` (puan, averaj, atılan gol sıralaması; Son 16 / Play-off / Elendi), menü 6 ve 15 yeni test | Kabul ettim | `dotnet build` uyarısız, `dotnet test` 62/62, 36 takım ve 8 haftalık simülasyonda tabloyu kontrol ettim |
 | 19.12 | Claude Code | Plandaki 1. parça: raporlar | `RaporServisi` (ülkeye göre gruplama, gol krallığı, yenilgisizler, tura göre takımlar) ve 11 test | Düzelttim: ilk yazılan bir testin beklentisi yanlıştı (averaj sıralamasını yanlış hesaplamıştım); kod doğruydu, testi düzelttim | `dotnet build` uyarısız, `dotnet test` 73/73 |
 | 22.12 | Claude Code | Plandaki 2. parça, ilk yarı: raporları menüye bağla | Menü 7 alt menüsü (ülke, gol krallığı, yenilgisizler, Son 16, play-off); puan tablosu ve raporlar ortak satır yazdırma yardımcısını kullanıyor | Kabul ettim | 36 takım, 8 hafta simülasyonuyla her raporu elle çalıştırıp çıktıyı kontrol ettim |
+| 22.12 | Claude Code | Plandaki 2. parça, ikinci yarı (hafta 14): puan tablosu hesabını ölç ve iyileştir | BenchmarkDotNet projesi; önce/sonra ölçümü; takım x maç taraması yerine tek geçişli `Dictionary` toplamı | Düzelttim: benchmark ilk çalıştırmada hiç ölçüm yapmadı, çünkü BenchmarkDotNet'i proje klasörü dışından çalıştırmıştım; proje klasöründen yeniden çalıştırdım. İyileştirmeden önce ölçüm alıp ayrı commit'ledim | `dotnet test` 73/73 değişmeden geçti; 1000 takımda 18,19 ms -> 0,28 ms (65 kat), bellek 627 KB -> 181 KB |
 
 ## Değişiklik isteği
 
