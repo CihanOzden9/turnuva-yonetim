@@ -20,6 +20,7 @@ bir satır ekleyin. Commit'lerinizle aynı gün yazın; sonradan hatırlamak zor
 | 15.12 | Claude Code | Fikstür gerçek formata uysun: 8 hafta, her takım her hafta bir maç | Çember (round-robin) turlarından ilk 8 turu alıp ev/deplasmanı kapalı yürüyüşlerle dengeleyen eşleştirme | Düzelttim: ilk sürüm halka düzeniydi ve hafta sayısı 8'i aşabiliyordu; haftalık tek maç kuralı ve tam 8 hafta testlerini ekleyip algoritmayı değiştirdim | `dotnet test` 47/47 (hafta sayısı, haftalık tek maç, 4 ev / 4 deplasman, tekrarsız eşleşme) |
 | 16.12 | Claude Code | Bir özellik daha: puan tablosu | `PuanDurumuServisi` (puan, averaj, atılan gol sıralaması; Son 16 / Play-off / Elendi), menü 6 ve 15 yeni test | Kabul ettim | `dotnet build` uyarısız, `dotnet test` 62/62, 36 takım ve 8 haftalık simülasyonda tabloyu kontrol ettim |
 | 19.12 | Claude Code | Plandaki 1. parça: raporlar | `RaporServisi` (ülkeye göre gruplama, gol krallığı, yenilgisizler, tura göre takımlar) ve 11 test | Düzelttim: ilk yazılan bir testin beklentisi yanlıştı (averaj sıralamasını yanlış hesaplamıştım); kod doğruydu, testi düzelttim | `dotnet build` uyarısız, `dotnet test` 73/73 |
+| 22.12 | Claude Code | Plandaki 2. parça, ilk yarı: raporları menüye bağla | Menü 7 alt menüsü (ülke, gol krallığı, yenilgisizler, Son 16, play-off); puan tablosu ve raporlar ortak satır yazdırma yardımcısını kullanıyor | Kabul ettim | 36 takım, 8 hafta simülasyonuyla her raporu elle çalıştırıp çıktıyı kontrol ettim |
 
 ## Değişiklik isteği
 
