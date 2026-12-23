@@ -44,6 +44,7 @@ public sealed class Menu
             Console.WriteLine("5) Haftayı simüle et");
             Console.WriteLine("6) Puan tablosu");
             Console.WriteLine("7) Raporlar");
+            Console.WriteLine("8) Örnek takımları yükle (36 takım)");
             Console.WriteLine("0) Çıkış");
             Console.Write("Seçiminiz: ");
 
@@ -62,6 +63,7 @@ public sealed class Menu
                     case "5": await HaftaSimuleEtAsync(iptal); break;
                     case "6": await PuanTablosuYazAsync(iptal); break;
                     case "7": await RaporlarAsync(iptal); break;
+                    case "8": await OrnekTakimlariYukleAsync(iptal); break;
                     default: Console.WriteLine("Geçersiz seçim."); break;
                 }
             }
@@ -88,6 +90,9 @@ public sealed class Menu
 
         Yaz(await _takimlar.EkleAsync(new Takim(ad, ulke, guc), iptal), t => $"Eklendi: {t.Ad}");
     }
+
+    private async Task OrnekTakimlariYukleAsync(CancellationToken iptal)
+        => Yaz(await _takimlar.TopluEkleAsync(OrnekVeri.Takimlar, iptal), sayi => $"{sayi} örnek takım yüklendi.");
 
     private async Task TakimlariListeleAsync(CancellationToken iptal)
     {
