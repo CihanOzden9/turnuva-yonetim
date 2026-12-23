@@ -6,16 +6,36 @@ namespace Cekirdek;
 // Lig aşaması fikstürü (gerçek format): MacSayisi hafta sürer, her takım her
 // hafta tam bir maç oynar; MacSayisi farklı rakiple, yarısı evinde yarısı
 // deplasmanda.
+//
+// Eşzamanlılık (12. hafta): "fikstür var mı?" kontrolü ile yazma arasına başka bir çağrı
+// girerse iki fikstür birden oluşabilirdi; kilit bunu önler.
 public sealed class FiksturServisi(
     IDepo<Takim> takimDeposu,
     IDepo<Mac> macDeposu,
     IOptions<TurnuvaAyarlari> ayarlar,
-    ILogger<FiksturServisi> gunluk)
+    ILogger<FiksturServisi> gunluk) : IDisposable
 {
+    private readonly SemaphoreSlim _kilit = new(1, 1);
+
     public async Task<Sonuc<IReadOnlyList<Mac>>> OlusturAsync(CancellationToken iptal = default)
     {
         var ayar = ayarlar.Value;
 
+        await _kilit.WaitAsync(iptal);
+        try
+        {
+            return await OlusturKilitliAsync(ayar, iptal);
+        }
+        finally
+        {
+            _kilit.Release();
+        }
+    }
+
+    public void Dispose() => _kilit.Dispose();
+
+    private async Task<Sonuc<IReadOnlyList<Mac>>> OlusturKilitliAsync(TurnuvaAyarlari ayar, CancellationToken iptal)
+    {
         var takimOkuma = takimDeposu.OkuAsync(iptal);
         var macOkuma = macDeposu.OkuAsync(iptal);
         await Task.WhenAll(takimOkuma, macOkuma);

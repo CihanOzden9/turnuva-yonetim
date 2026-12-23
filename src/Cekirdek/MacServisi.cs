@@ -4,13 +4,19 @@ using Microsoft.Extensions.Options;
 namespace Cekirdek;
 
 // Maç sonucu girme, simülasyon ve puanlama kuralları.
+//
+// Eşzamanlılık (12. hafta): sonuç girmek "bütün maçları oku, birini değiştir, hepsini yaz"
+// demektir; iki sonuç aynı anda girilirse biri kaybolurdu. Kilit bunu sıraya sokar.
+// Olay, kilit bırakıldıktan sonra tetiklenir; abone servise geri dönse bile kilitlenme olmaz.
 public sealed class MacServisi(
     IDepo<Mac> macDeposu,
     IDepo<Takim> takimDeposu,
     ISkorUretici skorUretici,
     IOptions<TurnuvaAyarlari> ayarlar,
-    ILogger<MacServisi> gunluk)
+    ILogger<MacServisi> gunluk) : IDisposable
 {
+    private readonly SemaphoreSlim _kilit = new(1, 1);
+
     // Bir maçın sonucu kaydedilince tetiklenir (4. hafta: olay).
     public event EventHandler<MacOynandiBilgisi>? MacOynandi;
 
@@ -22,18 +28,27 @@ public sealed class MacServisi(
         ArgumentOutOfRangeException.ThrowIfNegative(evGol);
         ArgumentOutOfRangeException.ThrowIfNegative(depGol);
 
-        var maclar = (await macDeposu.OkuAsync(iptal)).ToList();
-        int sira = maclar.FindIndex(m => m.Id == macId);
+        Mac oynanan;
+        await _kilit.WaitAsync(iptal);
+        try
+        {
+            var maclar = (await macDeposu.OkuAsync(iptal)).ToList();
+            int sira = maclar.FindIndex(m => m.Id == macId);
 
-        if (sira < 0)
-            return new Hatali<Mac>($"{macId} numaralı maç bulunamadı.");
+            if (sira < 0)
+                return new Hatali<Mac>($"{macId} numaralı maç bulunamadı.");
 
-        if (maclar[sira].Oynandi)
-            return new Hatali<Mac>($"{macId} numaralı maç zaten oynanmış.");
+            if (maclar[sira].Oynandi)
+                return new Hatali<Mac>($"{macId} numaralı maç zaten oynanmış.");
 
-        var oynanan = maclar[sira] with { EvGol = evGol, DepGol = depGol };
-        maclar[sira] = oynanan;
-        await macDeposu.YazAsync(maclar, iptal);
+            oynanan = maclar[sira] with { EvGol = evGol, DepGol = depGol };
+            maclar[sira] = oynanan;
+            await macDeposu.YazAsync(maclar, iptal);
+        }
+        finally
+        {
+            _kilit.Release();
+        }
 
         MacOynandiBildir(oynanan);
         return new Basarili<Mac>(oynanan);
@@ -57,36 +72,47 @@ public sealed class MacServisi(
     // Haftanın henüz oynanmamış bütün maçlarını simüle eder; depo bir kez yazılır.
     public async Task<Sonuc<IReadOnlyList<Mac>>> HaftayiSimuleEtAsync(int hafta, CancellationToken iptal = default)
     {
-        var macOkuma = macDeposu.OkuAsync(iptal);
-        var takimOkuma = takimDeposu.OkuAsync(iptal);
-        await Task.WhenAll(macOkuma, takimOkuma);
-        var maclar = (await macOkuma).ToList();
-        var takimlar = await takimOkuma;
-
         var oynananlar = new List<Mac>();
-        for (int i = 0; i < maclar.Count; i++)
+        await _kilit.WaitAsync(iptal);
+        try
         {
-            var mac = maclar[i];
-            if (mac.Hafta != hafta || mac.Oynandi)
-                continue;
+            var macOkuma = macDeposu.OkuAsync(iptal);
+            var takimOkuma = takimDeposu.OkuAsync(iptal);
+            await Task.WhenAll(macOkuma, takimOkuma);
+            var maclar = (await macOkuma).ToList();
+            var takimlar = await takimOkuma;
 
-            if (!TakimlariBul(mac, takimlar, out var ev, out var dep))
-                return new Hatali<IReadOnlyList<Mac>>($"{mac.Id} numaralı maçın takımları bulunamadı.");
+            for (int i = 0; i < maclar.Count; i++)
+            {
+                var mac = maclar[i];
+                if (mac.Hafta != hafta || mac.Oynandi)
+                    continue;
 
-            var (evGol, depGol) = skorUretici.Uret(ev, dep);
-            maclar[i] = mac with { EvGol = evGol, DepGol = depGol };
-            oynananlar.Add(maclar[i]);
+                if (!TakimlariBul(mac, takimlar, out var ev, out var dep))
+                    return new Hatali<IReadOnlyList<Mac>>($"{mac.Id} numaralı maçın takımları bulunamadı.");
+
+                var (evGol, depGol) = skorUretici.Uret(ev, dep);
+                maclar[i] = mac with { EvGol = evGol, DepGol = depGol };
+                oynananlar.Add(maclar[i]);
+            }
+
+            if (oynananlar.Count == 0)
+                return new Hatali<IReadOnlyList<Mac>>($"{hafta}. haftada oynanacak maç yok.");
+
+            await macDeposu.YazAsync(maclar, iptal);
+        }
+        finally
+        {
+            _kilit.Release();
         }
 
-        if (oynananlar.Count == 0)
-            return new Hatali<IReadOnlyList<Mac>>($"{hafta}. haftada oynanacak maç yok.");
-
-        await macDeposu.YazAsync(maclar, iptal);
         foreach (var mac in oynananlar)
             MacOynandiBildir(mac);
 
         return new Basarili<IReadOnlyList<Mac>>(oynananlar);
     }
+
+    public void Dispose() => _kilit.Dispose();
 
     // Oynanmış bir maçtan iki takımın puanını çıkarır; puan değerleri ayarlardan gelir.
     public (int EvPuani, int DepPuani) PuanlariHesapla(Mac mac)
