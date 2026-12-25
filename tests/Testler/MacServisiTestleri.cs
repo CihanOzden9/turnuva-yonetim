@@ -181,4 +181,81 @@ public class MacServisiTestleri
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => ServisKur().SonucGirAsync(1, 1, 0, kaynak.Token));
     }
+
+    // ---- Hafta simülasyonu: üretici-tüketici (kanal) ----
+
+    private sealed class YazmaHatasiVerenDepo(IDepo<Mac> ic) : IDepo<Mac>
+    {
+        public Task<IReadOnlyList<Mac>> OkuAsync(CancellationToken iptal = default) => ic.OkuAsync(iptal);
+
+        public Task YazAsync(IReadOnlyList<Mac> ogeler, CancellationToken iptal = default)
+            => throw new InvalidOperationException("Disk dolu.");
+    }
+
+    private sealed class HataVerenSkorUretici : ISkorUretici
+    {
+        public (int EvGol, int DepGol) Uret(Takim ev, Takim deplasman)
+            => throw new InvalidOperationException("Skor üretilemedi.");
+    }
+
+    // Kanal kapasitesinden (8) çok maç: üretici bir ara beklemek zorunda kalır
+    private async Task KalabalikHaftaYukle(int macSayisi = 20)
+    {
+        await _takimlar.YazAsync([.. Enumerable.Range(1, macSayisi).SelectMany(i =>
+            new[] { new Takim($"E{i}", "X", 50), new Takim($"D{i}", "X", 50) })]);
+        await _maclar.YazAsync([.. Enumerable.Range(1, macSayisi).Select(i => new Mac(i, $"E{i}", $"D{i}", null, null, 1))]);
+    }
+
+    [Fact]
+    public async Task Kanal_kapasitesinden_cok_mac_olan_haftada_hepsi_oynanir_ve_her_biri_icin_olay_tetiklenir()
+    {
+        await KalabalikHaftaYukle(20);
+        var servis = ServisKur();
+        var olaylar = new List<int>();
+        servis.MacOynandi += (_, bilgi) => olaylar.Add(bilgi.Mac.Id);
+
+        var sonuc = await servis.HaftayiSimuleEtAsync(1);
+
+        var oynananlar = Assert.IsType<Basarili<IReadOnlyList<Mac>>>(sonuc).Deger;
+        Assert.Equal(Enumerable.Range(1, 20), oynananlar.Select(m => m.Id));
+        Assert.Equal(Enumerable.Range(1, 20), olaylar.Order());
+        Assert.All(await _maclar.OkuAsync(), m => Assert.True(m.Oynandi));
+    }
+
+    [Fact]
+    public async Task Tuketici_hata_verirse_uretici_takilmaz_ve_hata_iletilir()
+    {
+        await KalabalikHaftaYukle(20);
+        var servis = new MacServisi(new YazmaHatasiVerenDepo(_maclar), _takimlar, new SabitSkorUretici(1, 0),
+            Options.Create(new TurnuvaAyarlari()), NullLogger<MacServisi>.Instance);
+
+        var hata = await Assert.ThrowsAsync<InvalidOperationException>(() => servis.HaftayiSimuleEtAsync(1))
+            .WaitAsync(TimeSpan.FromSeconds(5));   // takılırsa TimeoutException
+
+        Assert.Equal("Disk dolu.", hata.Message);
+    }
+
+    [Fact]
+    public async Task Uretici_hata_verirse_tuketici_takilmaz_ve_hata_iletilir()
+    {
+        await KalabalikHaftaYukle(20);
+        var servis = new MacServisi(_maclar, _takimlar, new HataVerenSkorUretici(),
+            Options.Create(new TurnuvaAyarlari()), NullLogger<MacServisi>.Instance);
+
+        var hata = await Assert.ThrowsAsync<InvalidOperationException>(() => servis.HaftayiSimuleEtAsync(1))
+            .WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal("Skor üretilemedi.", hata.Message);
+    }
+
+    [Fact]
+    public async Task Iptal_edilmis_token_hafta_simulasyonunu_durdurur()
+    {
+        await KalabalikHaftaYukle(20);
+        using var kaynak = new CancellationTokenSource();
+        await kaynak.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => ServisKur().HaftayiSimuleEtAsync(1, kaynak.Token)).WaitAsync(TimeSpan.FromSeconds(5));
+    }
 }
